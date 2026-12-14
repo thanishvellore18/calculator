@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All-in-One Calculator</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100vh; margin: 0; background: #121212; color: #fff;
+    }
+    .calc {
+      width: 340px; background: #1e1e1e; border-radius: 16px;
+      padding: 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tabs button {
+      flex: 1; padding: 8px; border: none; border-radius: 8px;
+      background: #2c2c2c; color: #bbb; cursor: pointer; font-weight: 600;
+    }
+    .tabs button.active { background: #3b82f6; color: #fff; }
+    .display {
+      width: 100%; height: 64px; background: #121212; border: none;
+      border-radius: 10px; color: #fff; font-size: 28px; text-align: right;
+      padding: 12px 16px; margin-bottom: 14px; outline: none;
+    }
+    .prog-panel {
+      display: none; background: #121212; padding: 10px 14px;
+      border-radius: 10px; margin-bottom: 14px; font-size: 13px; gap: 6px;
+      flex-direction: column;
+    }
+    .prog-row { display: flex; justify-content: space-between; font-family: monospace; }
+    .prog-row span:first-child { color: #888; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .sci-row { display: none; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+    button.key {
+      padding: 16px; font-size: 18px; border: none; border-radius: 10px;
+      background: #2c2c2c; color: #fff; cursor: pointer; transition: 0.1s;
+    }
+    button.key:hover { background: #3a3a3a; }
+    button.op { background: #333b4f; color: #60a5fa; }
+    button.eq { background: #3b82f6; color: #fff; }
+    button.clr { background: #452727; color: #f87171; }
+    button.sci { padding: 10px; font-size: 14px; background: #262626; color: #a78bfa; }
+  </style>
+</head>
+<body>
+  <div class="calc">
+    <div class="tabs">
+      <button class="active" onclick="setMode('basic', this)">Basic</button>
+      <button onclick="setMode('sci', this)">Scientific</button>
+      <button onclick="setMode('prog', this)">Code</button>
+    </div>
+
+    <input type="text" id="display" class="display" value="0" readonly />
+
+    <div id="progPanel" class="prog-panel">
+      <div class="prog-row"><span>HEX</span><span id="hexOut">0</span></div>
+      <div class="prog-row"><span>DEC</span><span id="decOut">0</span></div>
+      <div class="prog-row"><span>OCT</span><span id="octOut">0</span></div>
+      <div class="prog-row"><span>BIN</span><span id="binOut">0</span></div>
+    </div>
+
+    <div id="sciRow" class="sci-row">
+      <button class="key sci" onclick="applyMath('sin')">sin</button>
+      <button class="key sci" onclick="applyMath('cos')">cos</button>
+      <button class="key sci" onclick="applyMath('tan')">tan</button>
+      <button class="key sci" onclick="applyMath('sqrt')">√</button>
+      <button class="key sci" onclick="applyMath('log')">log</button>
+      <button class="key sci" onclick="append('**')">xʸ</button>
+      <button class="key sci" onclick="append('Math.PI')">π</button>
+      <button class="key sci" onclick="append('Math.E')">e</button>
+    </div>
+
+    <div class="grid">
+      <button class="key clr" onclick="clearDisplay()">C</button>
+      <button class="key op" onclick="backspace()">⌫</button>
+      <button class="key op" onclick="append('%')">%</button>
+      <button class="key op" onclick="append('/')">÷</button>
+
+      <button class="key" onclick="append('7')">7</button>
+      <button class="key" onclick="append('8')">8</button>
+      <button class="key" onclick="append('9')">9</button>
+      <button class="key op" onclick="append('*')">×</button>
+
+      <button class="key" onclick="append('4')">4</button>
+      <button class="key" onclick="append('5')">5</button>
+      <button class="key" onclick="append('6')">6</button>
+      <button class="key op" onclick="append('-')">−</button>
+
+      <button class="key" onclick="append('1')">1</button>
+      <button class="key" onclick="append('2')">2</button>
+      <button class="key" onclick="append('3')">3</button>
+      <button class="key op" onclick="append('+')">+</button>
+
+      <button class="key" onclick="append('0')" style="grid-column: span 2;">0</button>
+      <button class="key" onclick="append('.')">.</button>
+      <button class="key eq" onclick="calculate()">=</button>
+    </div>
+  </div>
+
+  <script>
+    const display = document.getElementById('display');
+
+    function setMode(mode, btn) {
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('sciRow').style.display = mode === 'sci' ? 'grid' : 'none';
+      document.getElementById('progPanel').style.display = mode === 'prog' ? 'flex' : 'none';
+      updateBases();
+    }
+
+    function append(val) {
+      if (display.value === '0' && val !== '.') display.value = val;
+      else display.value += val;
+      updateBases();
+    }
+
+    function clearDisplay() {
+      display.value = '0';
+      updateBases();
+    }
+
+    function backspace() {
+      display.value = display.value.length > 1 ? display.value.slice(0, -1) : '0';
+      updateBases();
+    }
+
+    function applyMath(fn) {
+      try {
+        const num = eval(display.value);
+        display.value = String(Math[fn](num));
+        updateBases();
+      } catch {
+        display.value = 'Error';
+      }
+    }
+
+    function calculate() {
+      try {
+        display.value = String(eval(display.value));
+        updateBases();
+      } catch {
+        display.value = 'Error';
+      }
+    }
+
+    function updateBases() {
+      const val = parseInt(display.value, 10);
+      if (isNaN(val)) return;
+      document.getElementById('hexOut').textContent = val.toString(16).toUpperCase();
+      document.getElementById('decOut').textContent = val.toString(10);
+      document.getElementById('octOut').textContent = val.toString(8);
+      document.getElementById('binOut').textContent = val.toString(2);
+    }
+  </script>
+</body>
+</html>
